@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEAD SECTOR: ZERO — 3D Zombie Survival FPS</title>
+  <script type="module" crossorigin src="./assets/index-C-hbXOhY.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CyScLsJL.css">
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Damage & Low HP Vignette -->
+  <div id="damage-overlay"></div>
+  <div id="low-hp-overlay"></div>
+
+  <!-- In-Game Tactical HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Minimap Radar + Zone Info -->
+    <div id="radar-panel">
+      <canvas id="minimap" width="164" height="164"></canvas>
+      <div id="zone-label">SECTOR 04 // CENTRAL PLAZA</div>
+    </div>
+
+    <!-- Top Center: Wave & Horde Status -->
+    <div id="wave-panel">
+      <div class="wave-badge">WAVE <span id="wave-num">1</span></div>
+      <div class="horde-status">
+        <span id="horde-label">HOSTILES</span>
+        <strong id="zombies-left">0</strong>
+      </div>
+      <div class="score-status">SCORE <span id="score-val">0</span></div>
+    </div>
+
+    <!-- Top Right: Killfeed & Controls Hint -->
+    <div id="killfeed"></div>
+
+    <!-- Center Wave / Event Banner -->
+    <div id="banner" class="hidden">
+      <div id="banner-title">WAVE 1</div>
+      <div id="banner-sub">HOSTILES INBOUND</div>
+    </div>
+
+    <!-- Center Pickup Notification -->
+    <div id="pickup-toast" class="hidden"></div>
+
+    <!-- Crosshair & Hitmarker -->
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+    <div id="hitmarker" class="hidden">
+      <span class="hm-a"></span>
+      <span class="hm-b"></span>
+      <span class="hm-c"></span>
+      <span class="hm-d"></span>
+    </div>
+    <div id="headshot-pop" class="hidden">HEADSHOT</div>
+
+    <!-- Reload Bar -->
+    <div id="reload-bar-wrap" class="hidden">
+      <div class="reload-label">RELOADING...</div>
+      <div class="reload-track"><div id="reload-fill"></div></div>
+    </div>
+
+    <!-- Bottom Left: Health, Armor, Stamina -->
+    <div id="vitals-panel">
+      <div class="vital-row">
+        <span class="vital-tag hp-tag">HP</span>
+        <div class="vital-bar"><div id="hp-fill" class="hp-fill"></div></div>
+        <span id="hp-val" class="vital-num">100</span>
+      </div>
+      <div class="vital-row">
+        <span class="vital-tag ar-tag">ARM</span>
+        <div class="vital-bar"><div id="armor-fill" class="armor-fill"></div></div>
+        <span id="armor-val" class="vital-num">25</span>
+      </div>
+      <div class="vital-row compact">
+        <span class="vital-tag st-tag">STA</span>
+        <div class="vital-bar small"><div id="stamina-fill" class="stamina-fill"></div></div>
+        <span id="flashlight-ind" class="flash-ind on">🔦 F</span>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Weapon Slots & Ammo -->
+    <div id="weapon-panel">
+      <div id="weapon-slots">
+        <div class="w-slot active" data-slot="0"><span class="slot-key">1</span>M9</div>
+        <div class="w-slot locked" data-slot="1"><span class="slot-key">2</span>MP5</div>
+        <div class="w-slot locked" data-slot="2"><span class="slot-key">3</span>M870</div>
+        <div class="w-slot locked" data-slot="3"><span class="slot-key">4</span>M4A1</div>
+      </div>
+      <div id="ammo-readout">
+        <span id="ammo-mag">15</span>
+        <span class="ammo-sep">/</span>
+        <span id="ammo-res">90</span>
+      </div>
+      <div id="weapon-name">M9 TACTICAL</div>
+    </div>
+  </div>
+
+  <!-- Title / Start Overlay -->
+  <div id="title-screen" class="overlay">
+    <div class="menu-card">
+      <div class="eyebrow">QUARANTINE ZONE // 3D SURVIVAL FPS</div>
+      <h1>DEAD SECTOR: <span>ZERO</span></h1>
+      <p class="subtitle">封鎖都市を探索し、武器と物資を確保してゾンビホードを生き延びろ。</p>
+
+      <div class="controls-grid">
+        <div><kbd>W A S D</kbd> 移動 / <kbd>SHIFT</kbd> ダッシュ</div>
+        <div><kbd>SPACE</kbd> ジャンプ / <kbd>C</kbd> しゃがみ</div>
+        <div><kbd>左クリック</kbd> 射撃 / <kbd>右クリック</kbd> ADS照準</div>
+        <div><kbd>R</kbd> リロード / <kbd>1-4</kbd>・<kbd>Wheel</kbd> 武器切替</div>
+        <div><kbd>F</kbd> フラッシュライト / <kbd>ESC</kbd> ポーズ</div>
+        <div><span class="beacon-dot"></span> 光柱のあるクレートで新武器・回復を獲得</div>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-start" class="btn-primary">DEPLOY / 作戦開始</button>
+      </div>
+      <div class="meta-footer">Three.js + TypeScript // High Score: <strong id="best-score">0</strong></div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-screen" class="overlay hidden">
+    <div class="menu-card compact">
+      <h2>PAUSED</h2>
+      <p class="subtitle">作戦を一時停止しています</p>
+      <div class="sensitivity-row">
+        <label for="sens-slider">マウス感度: <span id="sens-val">1.0</span></label>
+        <input id="sens-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="menu-actions">
+        <button id="btn-resume" class="btn-primary">RESUME / 再開</button>
+        <button id="btn-restart-pause" class="btn-secondary">RESTART / 最初から</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-screen" class="overlay hidden">
+    <div class="menu-card compact">
+      <div class="eyebrow danger">SIGNAL LOST // KIA</div>
+      <h2>YOU DIED</h2>
+      <div class="stats-grid">
+        <div class="stat-box"><span>WAVE</span><strong id="go-wave">1</strong></div>
+        <div class="stat-box"><span>KILLS</span><strong id="go-kills">0</strong></div>
+        <div class="stat-box"><span>HEADSHOTS</span><strong id="go-hs">0</strong></div>
+        <div class="stat-box"><span>SCORE</span><strong id="go-score">0</strong></div>
+      </div>
+      <div class="menu-actions">
+        <button id="btn-retry" class="btn-primary">REDEPLOY / リトライ</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
